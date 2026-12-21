@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ShareRole {
+  editor
+  viewer
+}
+
+model User {
+  id           String          @id @default(uuid()) @db.Uuid
+  name         String
+  email        String          @unique
+  passwordHash String
+  createdAt    DateTime        @default(now())
+  documents    Document[]
+  shares       DocumentShare[]
+}
+
+model Document {
+  id          String          @id @default(uuid()) @db.Uuid
+  title       String          @default("Untitled")
+  contentJson Json
+  ownerId     String          @db.Uuid
+  owner       User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  shares      DocumentShare[]
+
+  @@index([ownerId])
+}
+
+model DocumentShare {
+  id         String    @id @default(uuid()) @db.Uuid
+  documentId String    @db.Uuid
+  userId     String    @db.Uuid
+  role       ShareRole
+  createdAt  DateTime  @default(now())
+  document   Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, userId])
+  @@index([userId])
+}
